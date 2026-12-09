@@ -1,0 +1,513 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+  <meta charset="UTF-8" />
+  <meta name="viewport" content="width=device-width, initial-scale=1.0" />
+  <title>AquaSense SWMS — Smart Water Management System</title>
+  <meta name="description" content="Connect to your ESP32 Smart Water Management module by IP address to monitor tank water levels, control the water pump motor, and automate overflow protection." />
+  <link rel="preconnect" href="https://fonts.googleapis.com" />
+  <link rel="preconnect" href="https://fonts.gstatic.com" crossorigin />
+  <link href="https://fonts.googleapis.com/css2?family=Inter:wght@400;500;600;700;800&family=JetBrains+Mono:wght@400;500;600&display=swap" rel="stylesheet" />
+  <link rel="stylesheet" href="styles.css" />
+</head>
+<body>
+  <!-- Top Navigation -->
+  <header class="site-header">
+    <div class="container header-inner">
+      <a href="#" class="brand">
+        <span class="brand-mark" aria-hidden="true">
+          <svg viewBox="0 0 28 28" fill="none" xmlns="http://www.w3.org/2000/svg">
+            <path d="M14 2.5C14 2.5 5 12.2 5 18.2C5 23.06 9.03 26.5 14 26.5C18.97 26.5 23 23.06 23 18.2C23 12.2 14 2.5 14 2.5Z" fill="url(#dropGrad)"/>
+            <path d="M9.5 18.5C10.5 20.5 12.2 21.5 14.5 21.5" stroke="white" stroke-width="2" stroke-linecap="round"/>
+            <defs>
+              <linearGradient id="dropGrad" x1="5" y1="2.5" x2="23" y2="26.5" gradientUnits="userSpaceOnUse">
+                <stop stop-color="#0EA5E9"/>
+                <stop offset="1" stop-color="#0369A1"/>
+              </linearGradient>
+            </defs>
+          </svg>
+        </span>
+        <span class="brand-text">
+          <strong>AquaSense</strong>
+          <span>SWMS Console</span>
+        </span>
+      </a>
+
+      <nav class="header-nav" aria-label="Primary">
+        <a href="#operations">Operations</a>
+        <a href="#features">Capabilities</a>
+        <a href="#esp32-spec">ESP32 Setup</a>
+      </nav>
+
+      <div class="header-actions">
+        <div id="connectionPill" class="status-pill status-idle" role="status" aria-live="polite">
+          <span class="pill-dot"></span>
+          <span id="connectionPillText">Standby</span>
+        </div>
+        <button id="headerDemoBtn" type="button" class="btn btn-ghost btn-sm">Run Demo</button>
+      </div>
+    </div>
+  </header>
+
+  <main>
+    <!-- Hero + ESP32 IP Connection Console -->
+    <section class="hero-section">
+      <div class="container hero-grid">
+        <div class="hero-copy">
+          <div class="eyebrow">ESP32 IoT Water Telemetry</div>
+          <h1>Real-time water tank monitoring &amp; motor control from any browser.</h1>
+          <p class="hero-subtitle">
+            Enter your ESP32 module's local IP address to inspect live water levels, monitor overhead and sump tank capacity, and switch your pump motor ON or OFF with automatic dry-run and overflow protection.
+          </p>
+          <div class="hero-highlights">
+            <div class="highlight-item">
+              <span class="highlight-dot"></span>
+              <span>Ultrasonic level &amp; volume tracking</span>
+            </div>
+            <div class="highlight-item">
+              <span class="highlight-dot"></span>
+              <span>Instant Motor ON/OFF &amp; Auto cutoff</span>
+            </div>
+            <div class="highlight-item">
+              <span class="highlight-dot"></span>
+              <span>Direct LAN polling — no cloud lock-in</span>
+            </div>
+          </div>
+        </div>
+
+        <!-- ESP32 Connection Card -->
+        <div class="connect-card" id="connectPanel">
+          <div class="connect-card-header">
+            <div>
+              <h2>Connect ESP32 Module</h2>
+              <p>Target your device on the local Wi-Fi network</p>
+            </div>
+            <button id="toggleEndpointSettings" type="button" class="icon-btn" title="Configure API Endpoints" aria-expanded="false" aria-controls="endpointDrawer">
+              <svg viewBox="0 0 20 20" fill="none" stroke="currentColor" stroke-width="1.7">
+                <path stroke-linecap="round" stroke-linejoin="round" d="M10.325 4.317c.426-1.756 2.924-1.756 3.35 0a1.724 1.724 0 002.573 1.066c1.543-.94 3.31.826 2.37 2.37a1.724 1.724 0 001.065 2.572c1.756.426 1.756 2.924 0 3.35a1.724 1.724 0 00-1.066 2.573c.94 1.543-.826 3.31-2.37 2.37a1.724 1.724 0 00-2.572 1.065c-.426 1.756-2.924 1.756-3.35 0a1.724 1.724 0 00-2.573-1.066c-1.543.94-3.31-.826-2.37-2.37a1.724 1.724 0 00-1.065-2.572c-1.756-.426-1.756-2.924 0-3.35a1.724 1.724 0 001.066-2.573c-.94-1.543.826-3.31 2.37-2.37.996.608 2.296.07 2.572-1.065z" />
+                <circle cx="12" cy="12" r="3" transform="translate(-2,-2)" />
+              </svg>
+              <span>API Config</span>
+            </button>
+          </div>
+
+          <form id="connectForm" class="connect-form" novalidate>
+            <label for="espIpInput" class="field-label">ESP32 IP Address or Hostname</label>
+            <div class="input-row">
+              <div class="ip-input-wrap">
+                <span class="protocol-tag">http://</span>
+                <input
+                  id="espIpInput"
+                  type="text"
+                  class="ip-input"
+                  placeholder="192.168.1.45"
+                  value="192.168.1.45"
+                  autocomplete="off"
+                  spellcheck="false"
+                  required
+                />
+              </div>
+              <button id="connectBtn" type="submit" class="btn btn-primary">Connect</button>
+              <button id="disconnectBtn" type="button" class="btn btn-outline hidden">Disconnect</button>
+            </div>
+
+            <div class="quick-presets">
+              <span class="presets-label">Quick fill:</span>
+              <button type="button" class="preset-chip" data-ip="192.168.1.45">192.168.1.45</button>
+              <button type="button" class="preset-chip" data-ip="192.168.4.1">192.168.4.1 (AP)</button>
+              <button type="button" class="preset-chip" data-ip="esp32-swms.local">esp32-swms.local</button>
+            </div>
+
+            <div class="connect-options-row">
+              <label class="inline-select">
+                <span>Poll every</span>
+                <select id="pollIntervalSelect">
+                  <option value="2000" selected>2 sec</option>
+                  <option value="5000">5 sec</option>
+                  <option value="10000">10 sec</option>
+                </select>
+              </label>
+
+              <label class="inline-select">
+                <span>Tank capacity</span>
+                <select id="tankCapacitySelect">
+                  <option value="500">500 L</option>
+                  <option value="1000" selected>1000 L</option>
+                  <option value="2000">2000 L</option>
+                  <option value="5000">5000 L</option>
+                </select>
+              </label>
+            </div>
+
+            <!-- Collapsible Endpoint Customization -->
+            <div id="endpointDrawer" class="endpoint-drawer hidden">
+              <div class="drawer-grid">
+                <div>
+                  <label for="statusEndpointInput" class="field-label-sm">Telemetry GET path</label>
+                  <input id="statusEndpointInput" type="text" class="input-sm mono" value="/api/status" />
+                </div>
+                <div>
+                  <label for="motorEndpointInput" class="field-label-sm">Motor Control path</label>
+                  <input id="motorEndpointInput" type="text" class="input-sm mono" value="/api/motor" />
+                </div>
+              </div>
+              <p class="drawer-note">
+                Sends <code>POST /api/motor</code> with JSON <code>{"state":"on|off","mode":"AUTO|MANUAL"}</code> (falls back to query params <code>?state=on</code>). Ensure your ESP32 sets <code>Access-Control-Allow-Origin: *</code>.
+              </p>
+            </div>
+          </form>
+
+          <div id="connectionFeedback" class="feedback-banner hidden" role="alert"></div>
+
+          <div class="demo-bar">
+            <span>No ESP32 module nearby?</span>
+            <button id="startDemoBtn" type="button" class="link-btn">Launch Interactive Simulation &rarr;</button>
+          </div>
+        </div>
+      </div>
+    </section>
+
+    <!-- Live Operations Dashboard -->
+    <section id="operations" class="dashboard-section">
+      <div class="container">
+        <div class="section-head">
+          <div>
+            <h2>Live Operations Console</h2>
+            <p id="consoleSubtitle">Showing standby telemetry. Connect an ESP32 IP or run simulation to view live operations.</p>
+          </div>
+          <div class="sync-meta">
+            <span>Target: <strong id="activeTargetText" class="mono">Not connected</strong></span>
+            <span>Last sync: <strong id="lastSyncText" class="mono">--:--:--</strong></span>
+          </div>
+        </div>
+
+        <!-- Top KPI Summary Strip -->
+        <div class="kpi-strip">
+          <div class="kpi-card">
+            <span class="kpi-label">Overhead Water Level</span>
+            <div class="kpi-value-row">
+              <strong id="kpiWaterLevel" class="kpi-value mono">64%</strong>
+              <span id="kpiWaterBadge" class="badge badge-info">Normal</span>
+            </div>
+            <span id="kpiWaterLiters" class="kpi-sub">640 / 1000 Liters</span>
+          </div>
+
+          <div class="kpi-card">
+            <span class="kpi-label">Motor Operation</span>
+            <div class="kpi-value-row">
+              <strong id="kpiMotorState" class="kpi-value">OFF</strong>
+              <span id="kpiModeBadge" class="badge badge-neutral">AUTO</span>
+            </div>
+            <span id="kpiFlowRate" class="kpi-sub">Flow: 0.0 L/min</span>
+          </div>
+
+          <div class="kpi-card">
+            <span class="kpi-label">Sump / Source Tank</span>
+            <div class="kpi-value-row">
+              <strong id="kpiSumpLevel" class="kpi-value mono">78%</strong>
+              <span id="kpiSumpBadge" class="badge badge-success">Sufficient</span>
+            </div>
+            <span id="kpiSumpStatus" class="kpi-sub">Dry-run protection active</span>
+          </div>
+
+          <div class="kpi-card">
+            <span class="kpi-label">ESP32 Module Health</span>
+            <div class="kpi-value-row">
+              <strong id="kpiRssi" class="kpi-value mono">-58 dBm</strong>
+              <span id="kpiSensorStatus" class="badge badge-success">Sensor OK</span>
+            </div>
+            <span id="kpiDistance" class="kpi-sub">Ultrasonic gap: 43.2 cm</span>
+          </div>
+        </div>
+
+        <!-- Primary Visual Operations Grid -->
+        <div class="ops-grid">
+          <!-- Tank Water Level Visualizer -->
+          <article class="ops-card tank-card">
+            <div class="card-header">
+              <div>
+                <h3>Tank Water Level</h3>
+                <p>Overhead reservoir real-time depth</p>
+              </div>
+              <span id="tankAlertTag" class="badge badge-info">Optimal Range</span>
+            </div>
+
+            <div class="tank-visual-layout">
+              <!-- Animated SVG/CSS Tank -->
+              <div class="tank-vessel-wrap" aria-label="Overhead tank water level gauge">
+                <div class="tank-ruler" aria-hidden="true">
+                  <span>100%</span>
+                  <span>75%</span>
+                  <span>50%</span>
+                  <span>25%</span>
+                  <span>0%</span>
+                </div>
+                <div class="tank-vessel">
+                  <div id="thresholdMaxLine" class="threshold-line threshold-max" style="bottom: 90%;">
+                    <span>Max 90%</span>
+                  </div>
+                  <div id="thresholdMinLine" class="threshold-line threshold-min" style="bottom: 20%;">
+                    <span>Min 20%</span>
+                  </div>
+                  <div id="tankWaterFill" class="tank-water-fill" style="height: 64%;">
+                    <div class="wave wave-back"></div>
+                    <div class="wave wave-front"></div>
+                  </div>
+                  <div class="tank-overlay-readout">
+                    <span id="tankPercentDisplay" class="mono">64%</span>
+                    <small id="tankVolumeDisplay">640 L</small>
+                  </div>
+                </div>
+              </div>
+
+              <!-- Secondary Sump & Threshold Controls -->
+              <div class="tank-metrics-col">
+                <div class="sub-tank-box">
+                  <div class="sub-tank-head">
+                    <span>Sump / Borewell Tank</span>
+                    <strong id="sumpPercentDisplay" class="mono">78%</strong>
+                  </div>
+                  <div class="progress-track">
+                    <div id="sumpProgressBar" class="progress-fill" style="width: 78%;"></div>
+                  </div>
+                  <p class="sub-tank-note">Minimum 15% required to allow motor start.</p>
+                </div>
+
+                <div class="threshold-controls">
+                  <h4>Automation Thresholds</h4>
+                  <div class="slider-group">
+                    <div class="slider-label">
+                      <span>Auto-Start Below</span>
+                      <strong id="minThresholdVal" class="mono">20%</strong>
+                    </div>
+                    <input id="minThresholdRange" type="range" min="10" max="50" value="20" />
+                  </div>
+                  <div class="slider-group">
+                    <div class="slider-label">
+                      <span>Auto-Cutoff Above</span>
+                      <strong id="maxThresholdVal" class="mono">90%</strong>
+                    </div>
+                    <input id="maxThresholdRange" type="range" min="60" max="98" value="90" />
+                  </div>
+                </div>
+              </div>
+            </div>
+          </article>
+
+          <!-- Motor ON/OFF & Pump Operations -->
+          <article class="ops-card motor-card">
+            <div class="card-header">
+              <div>
+                <h3>Pump Motor Control</h3>
+                <p>Relay switching &amp; operating mode</p>
+              </div>
+              <div class="mode-segmented" role="group" aria-label="Pump Operating Mode">
+                <button id="modeAutoBtn" type="button" class="seg-btn active">AUTO</button>
+                <button id="modeManualBtn" type="button" class="seg-btn">MANUAL</button>
+              </div>
+            </div>
+
+            <div class="motor-centerpiece">
+              <div id="motorRotorRing" class="motor-rotor-ring">
+                <svg class="motor-icon" viewBox="0 0 48 48" fill="none" xmlns="http://www.w3.org/2000/svg">
+                  <circle cx="24" cy="24" r="19" stroke="currentColor" stroke-width="2.5" stroke-dasharray="4 4"/>
+                  <path d="M24 9C27 9 29 14 26 19C31 18 36 20 36 24C36 27 31 29 26 26C27 31 25 36 21 36C18 36 16 31 19 26C14 27 9 25 9 21C9 18 14 16 19 19C18 14 20 9 24 9Z" fill="currentColor" opacity="0.9"/>
+                  <circle cx="24" cy="24" r="4" fill="white"/>
+                </svg>
+              </div>
+              <div class="motor-state-copy">
+                <span class="motor-status-label">Current Relay State</span>
+                <strong id="motorBigStatus">MOTOR OFF</strong>
+                <span id="motorSubStatus" class="motor-sub">Standing by in AUTO mode</span>
+              </div>
+            </div>
+
+            <div class="motor-actions">
+              <button id="motorOnBtn" type="button" class="btn btn-motor-on">Turn Motor ON</button>
+              <button id="motorOffBtn" type="button" class="btn btn-motor-off">Turn Motor OFF</button>
+            </div>
+
+            <div class="motor-telemetry-grid">
+              <div class="mini-stat">
+                <span>Flow Rate</span>
+                <strong id="motorFlowStat" class="mono">0.0 L/min</strong>
+              </div>
+              <div class="mini-stat">
+                <span>Est. Current</span>
+                <strong id="motorAmpsStat" class="mono">0.0 A</strong>
+              </div>
+              <div class="mini-stat">
+                <span>Pump Uptime</span>
+                <strong id="motorUptimeStat" class="mono">00m 00s</strong>
+              </div>
+              <div class="mini-stat">
+                <span>Dry-Run Guard</span>
+                <strong id="dryRunStat" class="text-success">Armed</strong>
+              </div>
+            </div>
+          </article>
+        </div>
+
+        <!-- Telemetry History + Activity Log -->
+        <div class="lower-grid">
+          <article class="ops-card chart-card">
+            <div class="card-header">
+              <div>
+                <h3>Water Level Trend</h3>
+                <p>Recent overhead tank percentage samples</p>
+              </div>
+              <span id="sampleCountBadge" class="badge badge-neutral mono">12 samples</span>
+            </div>
+            <div class="chart-wrap">
+              <svg id="levelChartSvg" viewBox="0 0 600 180" preserveAspectRatio="none" aria-label="Water level history chart">
+                <defs>
+                  <linearGradient id="chartAreaGrad" x1="0" y1="0" x2="0" y2="1">
+                    <stop offset="0%" stop-color="#0EA5E9" stop-opacity="0.32" />
+                    <stop offset="100%" stop-color="#0EA5E9" stop-opacity="0.02" />
+                  </linearGradient>
+                </defs>
+                <g class="chart-grid-lines">
+                  <line x1="0" y1="36" x2="600" y2="36" />
+                  <line x1="0" y1="90" x2="600" y2="90" />
+                  <line x1="0" y1="144" x2="600" y2="144" />
+                </g>
+                <path id="chartAreaPath" fill="url(#chartAreaGrad)" d="" />
+                <path id="chartLinePath" fill="none" stroke="#0284C7" stroke-width="3" stroke-linecap="round" stroke-linejoin="round" d="" />
+              </svg>
+              <div class="chart-axis-labels mono">
+                <span>100%</span>
+                <span>50%</span>
+                <span>0%</span>
+              </div>
+            </div>
+          </article>
+
+          <article class="ops-card log-card">
+            <div class="card-header">
+              <div>
+                <h3>Operations Log</h3>
+                <p>Telemetry events &amp; motor commands</p>
+              </div>
+              <button id="clearLogBtn" type="button" class="btn btn-ghost btn-xs">Clear</button>
+            </div>
+            <ul id="activityLogList" class="activity-log" aria-live="polite"></ul>
+          </article>
+        </div>
+      </div>
+    </section>
+
+    <!-- System Capabilities -->
+    <section id="features" class="features-section">
+      <div class="container">
+        <div class="section-head-center">
+          <div class="eyebrow">Built for Smart Water Hardware</div>
+          <h2>Everything needed to supervise an ESP32 pump node</h2>
+        </div>
+
+        <div class="features-grid">
+          <div class="feature-card">
+            <div class="feature-icon">01</div>
+            <h3>Ultrasonic Level Sensing</h3>
+            <p>Converts raw HC-SR04 / JSN-SR04T sensor distance readings into accurate percentage and liter volume for your tank geometry.</p>
+          </div>
+          <div class="feature-card">
+            <div class="feature-icon">02</div>
+            <h3>Safe Motor Relay Control</h3>
+            <p>Switch between automatic hysteresis thresholds and manual override while enforcing dry-run protection from the source sump.</p>
+          </div>
+          <div class="feature-card">
+            <div class="feature-icon">03</div>
+            <h3>Zero-Dependency LAN Access</h3>
+            <p>Communicates directly with your ESP32 IP over local Wi-Fi using standard JSON REST endpoints—no external cloud required.</p>
+          </div>
+        </div>
+      </div>
+    </section>
+
+    <!-- ESP32 Integration Spec -->
+    <section id="esp32-spec" class="spec-section">
+      <div class="container spec-grid">
+        <div class="spec-info">
+          <div class="eyebrow">ESP32 Firmware Contract</div>
+          <h2>Ready-to-flash REST API endpoints</h2>
+          <p>
+            Point this page to any ESP32 running an HTTP server on your LAN. Customize the paths under <strong>API Config</strong> above, or use the standard sketch on the right.
+          </p>
+
+          <div class="endpoint-list">
+            <div class="endpoint-item">
+              <span class="method get">GET</span>
+              <div>
+                <code class="mono">/api/status</code>
+                <p>Returns JSON: <code>tankLevel</code> (0–100), <code>sumpLevel</code> (0–100), <code>motor</code> (boolean), <code>mode</code> ("AUTO"|"MANUAL"), <code>flowRate</code>, <code>distanceCm</code>, <code>rssi</code>.</p>
+              </div>
+            </div>
+            <div class="endpoint-item">
+              <span class="method post">POST</span>
+              <div>
+                <code class="mono">/api/motor</code>
+                <p>Accepts <code>{"state":"on"|"off","mode":"AUTO"|"MANUAL"}</code> and returns the updated status JSON.</p>
+              </div>
+            </div>
+          </div>
+        </div>
+
+        <div class="code-panel">
+          <div class="code-panel-head">
+            <span class="mono">esp32_swms_server.ino</span>
+            <button id="copySketchBtn" type="button" class="btn btn-ghost btn-xs">Copy Sketch</button>
+          </div>
+          <pre><code id="esp32SketchCode">#include &lt;WiFi.h&gt;
+#include &lt;WebServer.h&gt;
+
+WebServer server(80);
+const int RELAY_PIN = 26;
+bool motorOn = false;
+String opMode = "AUTO";
+
+void sendCorsHeaders() {
+  server.sendHeader("Access-Control-Allow-Origin", "*");
+  server.sendHeader("Access-Control-Allow-Methods", "GET,POST,OPTIONS");
+  server.sendHeader("Access-Control-Allow-Headers", "Content-Type");
+}
+
+void handleStatus() {
+  sendCorsHeaders();
+  int tankLevel = readOverheadTankPercent(); // 0-100
+  int sumpLevel = readSumpTankPercent();     // 0-100
+  float flowRate = motorOn ? 18.4 : 0.0;
+  String json = "{\"tankLevel\":" + String(tankLevel) +
+    ",\"sumpLevel\":" + String(sumpLevel) +
+    ",\"motor\":" + String(motorOn ? "true" : "false") +
+    ",\"mode\":\"" + opMode + "\"" +
+    ",\"flowRate\":" + String(flowRate, 1) +
+    ",\"rssi\":" + String(WiFi.RSSI()) + "}";
+  server.send(200, "application/json", json);
+}
+
+void handleMotor() {
+  sendCorsHeaders();
+  if (server.method() == HTTP_OPTIONS) { server.send(204); return; }
+  String body = server.arg("plain");
+  if (body.indexOf("\"on\"") &gt;= 0 || server.arg("state") == "on") motorOn = true;
+  if (body.indexOf("\"off\"") &gt;= 0 || server.arg("state") == "off") motorOn = false;
+  if (body.indexOf("MANUAL") &gt;= 0) opMode = "MANUAL";
+  if (body.indexOf("AUTO") &gt;= 0) opMode = "AUTO";
+  digitalWrite(RELAY_PIN, motorOn ? HIGH : LOW);
+  handleStatus();
+}</code></pre>
+        </div>
+      </div>
+    </section>
+  </main>
+
+  <footer class="site-footer">
+    <div class="container footer-inner">
+      <span>AquaSense SWMS &mdash; Smart Water Management System</span>
+      <span class="footer-note">Local ESP32 HTTP Telemetry Interface</span>
+    </div>
+  </footer>
+
+  <script src="app.js"></script>
+</body>
+</html>
